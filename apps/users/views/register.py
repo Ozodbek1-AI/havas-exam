@@ -6,7 +6,9 @@ from rest_framework.permissions import AllowAny
 
 from apps.users.models.user import PhoneVerification, User
 from apps.users.serializers.user import (
-    RegisterSerializer, VerifyCodeSerializer, ResendCodeSerializer,
+    RegisterSerializer,
+    VerifyCodeSerializer,
+    ResendCodeSerializer
 )
 from apps.users.utils.generate import generate_username, generate_6_digit_code, generate_password
 
@@ -46,7 +48,7 @@ class RegisterAPIView(GenericAPIView):
                 used=False
             ).update(used=True)
         else:
-            # Yangi user yaratish
+            # Yangi user yaratish - create_user method avtomatik save qiladi
             user = User.objects.create_user(
                 phone_number=phone_number,
                 username=generate_username(),
@@ -62,12 +64,14 @@ class RegisterAPIView(GenericAPIView):
             code=code
         )
 
+        # TODO: SMS service integration
+        # send_sms(phone_number, f"Your verification code: {code}")
 
         return Response(
             {
                 "message": "Verification code sent to your phone.",
                 "phone_number": phone_number,
-                "code": code
+                "code": code  # Development uchun - production da o'chirish kerak!
             },
             status=status.HTTP_201_CREATED
         )
@@ -118,11 +122,11 @@ class VerifyCodeAPIView(GenericAPIView):
         # User ni aktivlashtirish
         user.is_active = True
         user.is_phone_verified = True
-        user.save()
+        user.save(update_fields=['is_active', 'is_phone_verified'])
 
         # Verification kodni ishlatilgan deb belgilash
         verification.used = True
-        verification.save()
+        verification.save(update_fields=['used'])
 
         # Token yaratish
         tokens = user.get_tokens()
@@ -141,7 +145,6 @@ class VerifyCodeAPIView(GenericAPIView):
             },
             status=status.HTTP_200_OK
         )
-
 
 
 class ResendCodeAPIView(GenericAPIView):
@@ -202,7 +205,7 @@ class ResendCodeAPIView(GenericAPIView):
             {
                 "message": "New verification code sent to your phone.",
                 "phone_number": phone_number,
-                "code": code
+                "code": code  # Development uchun - production da o'chirish kerak!
             },
             status=status.HTTP_200_OK
         )

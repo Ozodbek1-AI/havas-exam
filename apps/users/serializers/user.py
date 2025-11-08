@@ -140,3 +140,28 @@ class SetPasswordSerializer(serializers.Serializer):
                 "confirm_password": "Passwords do not match"
             })
         return attrs
+
+
+
+
+class UserSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = [
+            'id','phone_number','email',
+            'username','first_name','last_name',
+            'middle_name','full_name','date_of_birth',
+            'is_phone_verified','is_email_verified',
+            'is_active','created_at','updated_at'
+        ]
+        read_only_fields = [
+            'id','phone_number','is_phone_verified',
+            'is_email_verified','is_active','created_at','updated_at'
+        ]
+
+    def get_full_name(self, obj):
+        if obj.first_name and obj.last_name:
+            return f"{obj.first_name} {obj.last_name}".strip()
+        return obj.username or obj.phone_number or f"User #{obj.id}"
